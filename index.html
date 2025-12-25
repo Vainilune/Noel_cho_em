@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NOEL_V2</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background-color: #000000;
+        font-family: "Times New Roman", serif;
+      }
+      #canvas-container {
+        width: 100vw;
+        height: 100vh;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+      }
+
+      /* UI Overlay - Minimalist */
+      #ui-layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 40px;
+        box-sizing: border-box;
+      }
+
+      /* When hidden class is applied to specific elements */
+      .ui-hidden {
+        opacity: 0;
+        pointer-events: none !important;
+      }
+
+      /* Loading */
+      #loader {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: opacity 0.8s ease-out;
+      }
+      .loader-text {
+        color: #d4af37;
+        font-size: 14px;
+        letter-spacing: 4px;
+        margin-top: 20px;
+        text-transform: uppercase;
+        font-weight: 100;
+      }
+      .spinner {
+        width: 40px;
+        height: 40px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        border-top: 1px solid #d4af37;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Typography - Centerpiece */
+      h1 {
+        color: #fceea7;
+        font-size: 56px;
+        margin: 0;
+        font-weight: 400;
+        letter-spacing: 6px;
+        text-shadow: 0 0 50px rgba(252, 238, 167, 0.6);
+        background: linear-gradient(to bottom, #fff, #eebb66);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-family: "Cinzel", "Times New Roman", serif;
+        opacity: 0.9;
+        transition: opacity 0.5s ease;
+      }
+
+      /* Upload Button - Restored & Elegant */
+      .upload-wrapper {
+        margin-top: 20px;
+        pointer-events: auto;
+        text-align: center;
+        transition: opacity 0.5s ease;
+      }
+      .upload-btn {
+        background: rgba(20, 20, 20, 0.6);
+        border: 1px solid rgba(212, 175, 55, 0.4);
+        color: #d4af37;
+        padding: 10px 25px;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        font-size: 10px;
+        transition: all 0.4s;
+        display: inline-block;
+        backdrop-filter: blur(5px);
+      }
+      .upload-btn:hover {
+        background: #d4af37;
+        color: #000;
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+      }
+      .hint-text {
+        color: rgba(212, 175, 55, 0.5);
+        font-size: 9px;
+        margin-top: 8px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+
+      /* Heart message overlay */
+      #heart-message {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(1);
+        pointer-events: none;
+        z-index: 30;
+        color: #ffffff;
+        background-color: transparent;
+        font-family: "Pacifico", "Brush Script MT", cursive;
+        text-align: center;
+        line-height: 1.4;
+        max-width: 85vw;
+        font-size: clamp(30px, 5vw, 42px);
+        -webkit-text-stroke: 2px #ff2b2b; /* Viền chữ đỏ */
+        text-shadow: 0 0 10px rgba(255, 43, 43, 0.8),
+                    0 0 20px rgba(255, 43, 43, 0.6); /* Thêm ánh sáng đỏ */
+        opacity: 0;
+        transition: opacity 0.25s ease, transform 0.2s ease;
+      }
+
+      #file-input {
+        display: none;
+      }
+
+      /* Webcam feedback */
+      #webcam-wrapper {
+        position: absolute;
+        bottom: 40px;
+        right: 40px;
+        width: 120px;
+        height: 90px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+      /* Gesture hint shown at base of tree (icon + short text) */
+      #gesture-hint {
+        position: absolute;
+        bottom: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 30;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(0, 0, 0, 0.45);
+        padding: 8px 12px;
+        border-radius: 18px;
+        color: #ffdede;
+        font-family: "Pacifico", sans-serif;
+        font-size: clamp(12px, 1.6vw, 18px);
+        text-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+      }
+      #gesture-hint .hand-icon {
+        font-size: clamp(18px, 2.8vw, 28px);
+      }
+      #gesture-hint .hint-text-small {
+        opacity: 0.95;
+      }
+      /* Gesture panel (right-side vertical stack) */
+      #gesture-panel {
+        position: absolute;
+        right: 28px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 40;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        pointer-events: auto;
+        background: rgba(0, 0, 0, 0.36);
+        padding: 10px;
+        border-radius: 12px;
+        backdrop-filter: blur(6px);
+        color: #ffffff;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        opacity: 1;
+      }
+
+      #gesture-panel .gp-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        min-width: 140px;
+      }
+
+      #gesture-panel .gp-item .icon {
+        font-size: clamp(16px, 2.2vw, 22px);
+      }
+
+      #gesture-panel .gp-item .label {
+        font-size: 13px;
+        color: #ffdede;
+        font-family: "Pacifico", sans-serif;
+      }
+    </style>
+
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap");
+    </style>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Pacifico&display=swap");
+    </style>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+          "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="loader">
+      <div class="spinner"></div>
+      <div class="loader-text">Nàng nhớ cho phép truy cập camera nha!</div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+      <h1></h1>
+
+      <div class="upload-wrapper ui-hidden">
+        <label class="upload-btn">
+          Thêm ảnh
+          <input type="file" id="file-input" multiple accept="image/*" />
+        </label>
+        <div class="hint-text">Nhấn phím 'H' để ẩn các nút điều khiển</div>
+      </div>
+      <div id="gesture-hint" aria-hidden="true">
+        <div class="hand-icon">🫰</div>
+        <div class="hint-text-small">Bắn tym ikkkkk</div>
+      </div>
+      <div id="gesture-panel" aria-hidden="true">
+        <div class="gp-item">
+          <div class="icon">👌</div>
+          <div class="label">Chọn ảnh nè</div>
+        </div>
+        <div class="gp-item">
+          <div class="icon">✋</div>
+          <div class="label">Khối cầu nè</div>
+        </div>
+        <div class="gp-item">
+          <div class="icon">✊</div>
+          <div class="label">Cây thông nè</div>
+        </div>
+      </div>
+      <div id="heart-message">
+        Chúc em bé Giang iu dấu của anh<br />Giáng sinh vui vẻ nhóoooooooo
+      </div>
+    </div>
+
+    <!-- Webcam hidden structure -->
+    <div id="webcam-wrapper">
+      <video id="webcam" autoplay playsinline style="display: none"></video>
+      <canvas id="webcam-preview"></canvas>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+      import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+      import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
+
+      // --- CONFIGURATION ---
+      const CONFIG = {
+        colors: {
+          bg: 0x000000,
+          champagneGold: 0xffd966,
+          deepGreen: 0x03180a,
+          accentRed: 0x990000,
+        },
+        particles: {
+          count: 1500,
+          dustCount: 2500,
+          treeHeight: 24,
+          treeRadius: 8,
+        },
+        camera: {
+          z: 50,
+        },
+      };
+
+      const STATE = {
+        mode: "TREE",
+        focusIndex: -1,
+        focusTarget: null,
+        hand: { detected: false, x: 0, y: 0 },
+        rotation: { x: 0, y: 0 },
+      };
+
+      let scene, camera, renderer, composer;
+      let mainGroup;
+      let clock = new THREE.Clock();
+      let particleSystem = [];
+      let photoMeshGroup = new THREE.Group();
+      let handLandmarker, video, webcamCanvas, webcamCtx;
+      let caneTexture;
+      let starMesh;
+      // Keep track of photo centers placed inside the heart to prevent overlap
+      let photoCenters = [];
+      // Cached heart outline sample points (world-space) for distance checks
+      let heartOutlinePoints = [];
+      // Heart scaling globals (computed at init)
+      let HEART_SCALE = 1.2;
+      let HEART_Y_OFFSET = 0.0;
+      // Heart pulse parameters
+      let HEART_PULSE_SPEED = 1.0; // Hz
+      let HEART_PULSE_STRENGTH = 0.7; // scale increase at peak
+
+      async function init() {
+        initThree();
+        setupEnvironment();
+        setupLights();
+        createTextures();
+        // compute heart scale before creating particles so particles get correct positions
+        computeHeartScale();
+        createParticles();
+        createDust();
+        setupPostProcessing();
+        setupEvents();
+        await autoLoadImages(); // Auto-load images from manifest
+        await initMediaPipe();
+
+        const loader = document.getElementById("loader");
+        loader.style.opacity = 0;
+        setTimeout(() => loader.remove(), 800);
+
+        animate();
+      }
+
+      function initThree() {
+        const container = document.getElementById("canvas-container");
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(CONFIG.colors.bg);
+        scene.fog = new THREE.FogExp2(CONFIG.colors.bg, 0.01);
+
+        camera = new THREE.PerspectiveCamera(
+          42,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          1000
+        );
+        camera.position.set(0, 2, CONFIG.camera.z);
+
+        renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          alpha: false,
+          powerPreference: "high-performance",
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        renderer.toneMappingExposure = 2.2;
+        container.appendChild(renderer.domElement);
+
+        mainGroup = new THREE.Group();
+        scene.add(mainGroup);
+      }
+
+      function setupEnvironment() {
+        const pmremGenerator = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmremGenerator.fromScene(
+          new RoomEnvironment(),
+          0.04
+        ).texture;
+      }
+
+      function setupLights() {
+        const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambient);
+
+        const innerLight = new THREE.PointLight(0xffaa00, 2, 20);
+        innerLight.position.set(0, 5, 0);
+        mainGroup.add(innerLight);
+
+        const spotGold = new THREE.SpotLight(0xffcc66, 1200);
+        spotGold.position.set(30, 40, 40);
+        spotGold.angle = 0.5;
+        spotGold.penumbra = 0.5;
+        scene.add(spotGold);
+
+        const spotBlue = new THREE.SpotLight(0x6688ff, 600);
+        spotBlue.position.set(-30, 20, -30);
+        scene.add(spotBlue);
+
+        const fill = new THREE.DirectionalLight(0xffeebb, 0.8);
+        fill.position.set(0, 0, 50);
+        scene.add(fill);
+      }
+
+      function setupPostProcessing() {
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(window.innerWidth, window.innerHeight),
+          1.5,
+          0.4,
+          0.85
+        );
+        bloomPass.threshold = 0.7;
+        bloomPass.strength = 0.45;
+        bloomPass.radius = 0.4;
+
+        composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+      }
+
+      function createTextures() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = "#880000";
+        ctx.beginPath();
+        for (let i = -128; i < 256; i += 32) {
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + 32, 128);
+          ctx.lineTo(i + 16, 128);
+          ctx.lineTo(i - 16, 0);
+        }
+        ctx.fill();
+        caneTexture = new THREE.CanvasTexture(canvas);
+        caneTexture.wrapS = THREE.RepeatWrapping;
+        caneTexture.wrapT = THREE.RepeatWrapping;
+        caneTexture.repeat.set(3, 3);
+      }
+
+      // Compute heart scale so heart height matches tree height
+      function computeHeartScale() {
+        // sample the raw heart param to find its vertical span
+        const samples = 200;
+        let minY = Infinity,
+          maxY = -Infinity;
+        for (let i = 0; i < samples; i++) {
+          const t = (i / samples) * Math.PI * 2;
+          const yRaw =
+            13 * Math.cos(t) -
+            5 * Math.cos(2 * t) -
+            2 * Math.cos(3 * t) -
+            Math.cos(4 * t);
+          if (yRaw < minY) minY = yRaw;
+          if (yRaw > maxY) maxY = yRaw;
+        }
+        const rawSpan = maxY - minY;
+        const desiredSpan = CONFIG.particles.treeHeight * 1.4;
+        HEART_SCALE = desiredSpan / rawSpan;
+        // compute offset so heart vertical center aligns at y=0
+        const mid = (maxY + minY) / 2;
+        HEART_Y_OFFSET = -mid * HEART_SCALE;
+
+        // Precompute outline points for collision/dist checks when placing photos
+        heartOutlinePoints = [];
+        const outlineSamples = 360;
+        for (let i = 0; i < outlineSamples; i++) {
+          const t = (i / outlineSamples) * Math.PI * 2;
+          const xRaw = 16 * Math.sin(t) * Math.sin(t) * Math.sin(t);
+          const yRaw =
+            13 * Math.cos(t) -
+            5 * Math.cos(2 * t) -
+            2 * Math.cos(3 * t) -
+            Math.cos(4 * t);
+          const x = xRaw * HEART_SCALE;
+          const y = yRaw * HEART_SCALE + HEART_Y_OFFSET;
+          heartOutlinePoints.push({ x, y });
+        }
+      }
+
+      class Particle {
+        constructor(mesh, type, isDust = false) {
+          this.mesh = mesh;
+          this.type = type;
+          this.isDust = isDust;
+
+          this.posTree = new THREE.Vector3();
+          this.posScatter = new THREE.Vector3();
+          this.posHeart = new THREE.Vector3();
+          this.baseScale = mesh.scale.x;
+
+          const speedMult = type === "PHOTO" ? 0.3 : 2.0;
+          this.spinSpeed = new THREE.Vector3(
+            (Math.random() - 0.5) * speedMult,
+            (Math.random() - 0.5) * speedMult,
+            (Math.random() - 0.5) * speedMult
+          );
+
+          this.calculatePositions();
+        }
+
+        calculatePositions() {
+          // TREE: Tight Spiral
+          const h = CONFIG.particles.treeHeight;
+          const halfH = h / 2;
+          let t = Math.random();
+          t = Math.pow(t, 0.8);
+          const y = t * h - halfH;
+          let rMax = CONFIG.particles.treeRadius * (1.0 - t);
+          if (rMax < 0.5) rMax = 0.5;
+          const angle = t * 50 * Math.PI + Math.random() * Math.PI;
+          const r = rMax * (0.8 + Math.random() * 0.4);
+          this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+
+          // SCATTER: 3D Sphere
+          let rScatter = this.isDust
+            ? 12 + Math.random() * 20
+            : 8 + Math.random() * 12;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          this.posScatter.set(
+            rScatter * Math.sin(phi) * Math.cos(theta),
+            rScatter * Math.sin(phi) * Math.sin(theta),
+            rScatter * Math.cos(phi)
+          );
+
+          // HEART: Heart shape outline
+          this.calculateHeartPosition();
+        }
+
+        calculateHeartPosition() {
+          // Sample a point on the heart outline and near it, avoiding the bright center
+          const t = Math.random() * Math.PI * 2;
+
+          // raw heart parametric coordinates (outline)
+          const xRaw = 16 * Math.sin(t) * Math.sin(t) * Math.sin(t);
+          const yRaw =
+            13 * Math.cos(t) -
+            5 * Math.cos(2 * t) -
+            2 * Math.cos(3 * t) -
+            Math.cos(4 * t);
+
+          // radius bias: only sample from r >= 0.4 (skip center), strongly favor outline
+          const rMin = 0.4;
+          const rRaw = 1 - Math.pow(Math.random(), 7); // softer bias than before
+          const r = rMin + (1 - rMin) * rRaw; // map [0,1] to [0.4, 1]
+
+          // small random offset (keeps 2D)
+          const thickness = 0.3 + Math.random() * 0.6;
+          const offsetAngle = Math.random() * Math.PI * 2;
+          const offsetX = Math.cos(offsetAngle) * thickness * (1 - rRaw);
+          const offsetY = Math.sin(offsetAngle) * thickness * (1 - rRaw);
+
+          const x = xRaw * (r * HEART_SCALE) + offsetX;
+          const y = yRaw * (r * HEART_SCALE) + HEART_Y_OFFSET + offsetY;
+
+          this.posHeart.set(x, y, 0);
+
+          // If this particle is a photo, push it slightly inward from the outline
+          // so the photo frame doesn't overlap the heart border. Use a small
+          // world-space margin (~0.1) as requested.
+          if (this.type === "PHOTO") {
+            const margin = 0.0; // small additional nudge is handled during placement
+            const len = this.posHeart.length();
+            if (len > 0.0001) {
+              // move along radial direction toward center
+              const ux = this.posHeart.x / len;
+              const uy = this.posHeart.y / len;
+              this.posHeart.x -= ux * margin;
+              this.posHeart.y -= uy * margin;
+            } else {
+              // degenerate — nudge up slightly
+              this.posHeart.y += margin;
+            }
+          }
+        }
+
+        update(dt, mode, focusTargetMesh) {
+          let target = this.posTree;
+          let heartHandled = false;
+
+          if (mode === "SCATTER") {
+            target = this.posScatter;
+          } else if (mode === "FOCUS") {
+            if (this.mesh === focusTargetMesh) {
+              const desiredWorldPos = new THREE.Vector3(0, 2, 35);
+              const invMatrix = new THREE.Matrix4()
+                .copy(mainGroup.matrixWorld)
+                .invert();
+              target = desiredWorldPos.applyMatrix4(invMatrix);
+            } else {
+              target = this.posScatter;
+            }
+          } else if (mode === "HEART") {
+            // All particles (including photos) go to sampled heart positions
+            // Photos now use their own sampled `posHeart` so they distribute inside the heart
+            target = this.posHeart;
+          }
+
+          const lerpSpeed =
+            mode === "FOCUS" && this.mesh === focusTargetMesh ? 5.0 : 2.0;
+          this.mesh.position.lerp(target, lerpSpeed * dt);
+
+          // Rotation Logic
+          if (mode === "SCATTER") {
+            this.mesh.rotation.x += this.spinSpeed.x * dt;
+            this.mesh.rotation.y += this.spinSpeed.y * dt;
+            this.mesh.rotation.z += this.spinSpeed.z * dt;
+          } else if (mode === "TREE") {
+            this.mesh.rotation.x = THREE.MathUtils.lerp(
+              this.mesh.rotation.x,
+              0,
+              dt
+            );
+            this.mesh.rotation.z = THREE.MathUtils.lerp(
+              this.mesh.rotation.z,
+              0,
+              dt
+            );
+            this.mesh.rotation.y += 0.5 * dt;
+          } else if (mode === "HEART") {
+            // No rotation for heart particles; keep them flat. Photos stay facing camera.
+            if (this.type !== "PHOTO") {
+              // gently relax rotation to 0
+              this.mesh.rotation.x = THREE.MathUtils.lerp(
+                this.mesh.rotation.x,
+                0,
+                4 * dt
+              );
+              this.mesh.rotation.y = THREE.MathUtils.lerp(
+                this.mesh.rotation.y,
+                0,
+                4 * dt
+              );
+              this.mesh.rotation.z = THREE.MathUtils.lerp(
+                this.mesh.rotation.z,
+                0,
+                4 * dt
+              );
+            } else {
+              this.mesh.lookAt(camera.position);
+            }
+
+            // Heartbeat pulse - synchronized global pulse using clock
+            const pulse =
+              1 +
+              HEART_PULSE_STRENGTH *
+                Math.max(
+                  0,
+                  Math.sin(clock.elapsedTime * 2 * Math.PI * HEART_PULSE_SPEED)
+                );
+            // apply pulse to scale for heart-mode particles
+            // Photos get smaller pulse; non-photos pulse more visibly
+            const pulseScale =
+              this.type === "PHOTO" ? 1 + (pulse - 1) * 0.5 : pulse;
+            const targetScale =
+              this.baseScale * (this.type === "PHOTO" ? 1.2 : 0.9) * pulseScale;
+            this.mesh.scale.lerp(
+              new THREE.Vector3(targetScale, targetScale, targetScale),
+              6 * dt
+            );
+            // slight emissive pulse if material supports it
+            if (
+              this.mesh.material &&
+              this.mesh.material.emissive !== undefined
+            ) {
+              try {
+                this.mesh.material.emissiveIntensity = 0.2 + (pulse - 1) * 2.0;
+              } catch (e) {}
+            }
+            heartHandled = true;
+          }
+
+          if (mode === "FOCUS" && this.mesh === focusTargetMesh) {
+            this.mesh.lookAt(camera.position);
+          }
+
+          // Scale Logic
+          let s = this.baseScale;
+          if (this.isDust) {
+            s =
+              this.baseScale *
+              (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
+            if (mode === "TREE") s = 0;
+          } else if (mode === "SCATTER" && this.type === "PHOTO") {
+            s = this.baseScale * 2.5;
+          } else if (mode === "FOCUS") {
+            if (this.mesh === focusTargetMesh) s = 4.5;
+            else s = this.baseScale * 0.8;
+          } else if (mode === "HEART") {
+            if (this.type === "PHOTO") {
+              s = this.baseScale * 1.2;
+            } else {
+              s = this.baseScale * 0.9;
+            }
+          }
+
+          if (!heartHandled)
+            this.mesh.scale.lerp(new THREE.Vector3(s, s, s), 4 * dt);
+        }
+      }
+
+      // --- CREATION ---
+      function create5PointedStar(size = 1.2) {
+        const points = [];
+        const outerRadius = size;
+        const innerRadius = size * 0.4;
+
+        for (let i = 0; i < 5; i++) {
+          const angle1 = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+          points.push(
+            new THREE.Vector3(
+              Math.cos(angle1) * outerRadius,
+              Math.sin(angle1) * outerRadius,
+              0
+            )
+          );
+
+          const angle2 = ((i + 0.5) * 2 * Math.PI) / 5 - Math.PI / 2;
+          points.push(
+            new THREE.Vector3(
+              Math.cos(angle2) * innerRadius,
+              Math.sin(angle2) * innerRadius,
+              0
+            )
+          );
+        }
+
+        const shape = new THREE.Shape();
+        shape.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+          shape.lineTo(points[i].x, points[i].y);
+        }
+        shape.lineTo(points[0].x, points[0].y);
+
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.3,
+          bevelEnabled: false,
+        });
+        return geo;
+      }
+
+      function createParticles() {
+        const sphereGeo = new THREE.SphereGeometry(0.5, 32, 32);
+        const boxGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55);
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, -0.5, 0),
+          new THREE.Vector3(0, 0.3, 0),
+          new THREE.Vector3(0.1, 0.5, 0),
+          new THREE.Vector3(0.3, 0.4, 0),
+        ]);
+        const candyGeo = new THREE.TubeGeometry(curve, 16, 0.08, 8, false);
+
+        const goldMat = new THREE.MeshStandardMaterial({
+          color: CONFIG.colors.champagneGold,
+          metalness: 1.0,
+          roughness: 0.1,
+          envMapIntensity: 2.0,
+          emissive: 0x443300,
+          emissiveIntensity: 0.3,
+        });
+
+        const greenMat = new THREE.MeshStandardMaterial({
+          color: CONFIG.colors.deepGreen,
+          metalness: 0.2,
+          roughness: 0.8,
+          emissive: 0x002200,
+          emissiveIntensity: 0.2,
+        });
+
+        const redMat = new THREE.MeshPhysicalMaterial({
+          color: CONFIG.colors.accentRed,
+          metalness: 0.3,
+          roughness: 0.2,
+          clearcoat: 1.0,
+          emissive: 0x330000,
+        });
+
+        const candyMat = new THREE.MeshStandardMaterial({
+          map: caneTexture,
+          roughness: 0.4,
+        });
+
+        for (let i = 0; i < CONFIG.particles.count; i++) {
+          const rand = Math.random();
+          let mesh, type;
+
+          if (rand < 0.4) {
+            mesh = new THREE.Mesh(boxGeo, greenMat);
+            type = "BOX";
+          } else if (rand < 0.7) {
+            mesh = new THREE.Mesh(boxGeo, goldMat);
+            type = "GOLD_BOX";
+          } else if (rand < 0.92) {
+            mesh = new THREE.Mesh(sphereGeo, goldMat);
+            type = "GOLD_SPHERE";
+          } else if (rand < 0.97) {
+            mesh = new THREE.Mesh(sphereGeo, redMat);
+            type = "RED";
+          } else {
+            mesh = new THREE.Mesh(candyGeo, candyMat);
+            type = "CANE";
+          }
+
+          const s = 0.4 + Math.random() * 0.5;
+          mesh.scale.set(s, s, s);
+          mesh.rotation.set(
+            Math.random() * 6,
+            Math.random() * 6,
+            Math.random() * 6
+          );
+
+          mainGroup.add(mesh);
+          particleSystem.push(new Particle(mesh, type, false));
+        }
+
+        // Create 5-pointed star
+        const starGeo = create5PointedStar(1.2);
+        const starMat = new THREE.MeshStandardMaterial({
+          color: 0xffdd88,
+          emissive: 0xffaa00,
+          emissiveIntensity: 1.0,
+          metalness: 1.0,
+          roughness: 0,
+        });
+        starMesh = new THREE.Mesh(starGeo, starMat);
+        starMesh.position.set(0, CONFIG.particles.treeHeight / 2 + 1.2, 0);
+        starMesh.rotation.z = Math.PI / 2;
+        mainGroup.add(starMesh);
+
+        mainGroup.add(photoMeshGroup);
+      }
+
+      function createDust() {
+        const geo = new THREE.TetrahedronGeometry(0.08, 0);
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0xffeebb,
+          transparent: true,
+          opacity: 0.8,
+        });
+
+        for (let i = 0; i < CONFIG.particles.dustCount; i++) {
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.scale.setScalar(0.5 + Math.random());
+          mainGroup.add(mesh);
+          particleSystem.push(new Particle(mesh, "DUST", true));
+        }
+      }
+
+      function addPhotoToScene(texture) {
+        // Determine image aspect ratio and compute photo/frame sizes
+        const img = texture.image || {};
+        const aspect = img.width && img.height ? img.width / img.height : 1.0;
+
+        // Base maximum photo dimension (will be scaled later by Particle logic)
+        const maxSize = 1.2;
+        let photoW = maxSize;
+        let photoH = maxSize;
+        if (aspect >= 1) {
+          // landscape
+          photoW = maxSize;
+          photoH = maxSize / aspect;
+        } else {
+          // portrait
+          photoH = maxSize;
+          photoW = maxSize * aspect;
+        }
+
+        // Padding so photo doesn't touch the frame (inner margin)
+        const pad = Math.max(0.06, Math.min(0.14, maxSize * 0.06));
+
+        const frameW = photoW + pad * 2;
+        const frameH = photoH + pad * 2;
+
+        const frameGeo = new THREE.BoxGeometry(frameW, frameH, 0.06);
+        const frameMat = new THREE.MeshStandardMaterial({
+          color: CONFIG.colors.champagneGold,
+          metalness: 1.0,
+          roughness: 0.12,
+        });
+        const frame = new THREE.Mesh(frameGeo, frameMat);
+
+        const photoGeo = new THREE.PlaneGeometry(photoW, photoH);
+        const photoMat = new THREE.MeshBasicMaterial({ map: texture });
+        const photo = new THREE.Mesh(photoGeo, photoMat);
+        photo.position.z = 0.035;
+
+        const group = new THREE.Group();
+        group.add(frame);
+        group.add(photo);
+
+        // Set group scale to 1.0 as requested (was 0.8 previously)
+        group.scale.set(1.0, 1.0, 1.0);
+
+        // store original photo size for potential future layout logic
+        group.userData.photoSize = { w: photoW, h: photoH, pad };
+
+        // Sample a non-overlapping heart position for this photo
+        function sampleNonOverlappingPosition(radius) {
+          const attempts = 400;
+          for (let a = 0; a < attempts; a++) {
+            const t = Math.random() * Math.PI * 2;
+            const xRaw = 16 * Math.sin(t) * Math.sin(t) * Math.sin(t);
+            const yRaw =
+              13 * Math.cos(t) -
+              5 * Math.cos(2 * t) -
+              2 * Math.cos(3 * t) -
+              Math.cos(4 * t);
+
+            const rMin = 0.4;
+            const rRaw = 1 - Math.pow(Math.random(), 7);
+            const r = rMin + (1 - rMin) * rRaw;
+
+            const thickness = 0.3 + Math.random() * 0.6;
+            const offsetAngle = Math.random() * Math.PI * 2;
+            const offsetX = Math.cos(offsetAngle) * thickness * (1 - rRaw);
+            const offsetY = Math.sin(offsetAngle) * thickness * (1 - rRaw);
+
+            let x = xRaw * (r * HEART_SCALE) + offsetX;
+            let y = yRaw * (r * HEART_SCALE) + HEART_Y_OFFSET + offsetY;
+
+            // push inward by small margin so frame doesn't touch outline
+            const margin = 0.1;
+            const len = Math.hypot(x, y);
+            if (len > 1e-6) {
+              x -= (x / len) * margin;
+              y -= (y / len) * margin;
+            }
+
+            // collision check against existing photo centers
+            let ok = true;
+            for (const c of photoCenters) {
+              const dx = x - c.x;
+              const dy = y - c.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist < radius + c.r + 0.02) {
+                ok = false;
+                break;
+              }
+            }
+
+            // ensure candidate is sufficiently far from heart outline so frame doesn't touch border
+            // compute minimal distance to outline points
+            if (ok && heartOutlinePoints && heartOutlinePoints.length) {
+              let minDist = Infinity;
+              for (const p of heartOutlinePoints) {
+                const d = Math.hypot(x - p.x, y - p.y);
+                if (d < minDist) minDist = d;
+              }
+              const edgePadding = Math.max(1, pad || 1); // doubled per request
+              if (minDist < radius + edgePadding) ok = false;
+            }
+
+            if (ok) return new THREE.Vector3(x, y, 0);
+          }
+          // fallback: return a random heart point even if overlapping
+          return new THREE.Vector3(0, HEART_Y_OFFSET, 0);
+        }
+
+        // approximate collision radius (use frame size)
+        const approxRadius = Math.max(frameW, frameH) * 0.5;
+
+        photoMeshGroup.add(group);
+
+        // create particle and then overwrite its heart position with sampled one
+        const particle = new Particle(group, "PHOTO", false);
+        const chosen = sampleNonOverlappingPosition(approxRadius);
+        particle.posHeart.copy(chosen);
+        particleSystem.push(particle);
+
+        // remember center for future checks
+        photoCenters.push({ x: chosen.x, y: chosen.y, r: approxRadius });
+      }
+
+      function handleImageUpload(e) {
+        const files = e.target.files;
+        if (!files.length) return;
+        Array.from(files).forEach((f) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            new THREE.TextureLoader().load(ev.target.result, (t) => {
+              t.colorSpace = THREE.SRGBColorSpace;
+              addPhotoToScene(t);
+            });
+          };
+          reader.readAsDataURL(f);
+        });
+      }
+
+      // Auto-load images from images.json manifest
+      async function autoLoadImages() {
+        try {
+          const response = await fetch("images.json");
+          if (!response.ok) return; // silently fail if no manifest
+          const data = await response.json();
+          if (!data.images || !Array.isArray(data.images)) return;
+
+          for (const imagePath of data.images) {
+            const loader = new THREE.TextureLoader();
+            try {
+              const texture = await new Promise((resolve, reject) => {
+                loader.load(imagePath, resolve, undefined, reject);
+              });
+              texture.colorSpace = THREE.SRGBColorSpace;
+              addPhotoToScene(texture);
+            } catch (err) {
+              console.warn(`Failed to load image: ${imagePath}`);
+            }
+          }
+        } catch (err) {
+          console.warn("Could not auto-load images:", err);
+        }
+      }
+
+      // --- MEDIAPIPE ---
+      async function initMediaPipe() {
+        video = document.getElementById("webcam");
+        webcamCanvas = document.getElementById("webcam-preview");
+        webcamCtx = webcamCanvas.getContext("2d");
+        webcamCanvas.width = 160;
+        webcamCanvas.height = 120;
+
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
+        );
+        handLandmarker = await HandLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`,
+            delegate: "GPU",
+          },
+          runningMode: "VIDEO",
+          numHands: 1,
+        });
+
+        if (navigator.mediaDevices?.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+          });
+          video.srcObject = stream;
+          video.addEventListener("loadeddata", predictWebcam);
+        }
+      }
+
+      let lastVideoTime = -1;
+      async function predictWebcam() {
+        if (video.currentTime !== lastVideoTime) {
+          lastVideoTime = video.currentTime;
+          if (handLandmarker) {
+            const result = handLandmarker.detectForVideo(
+              video,
+              performance.now()
+            );
+            processGestures(result);
+          }
+        }
+        requestAnimationFrame(predictWebcam);
+      }
+
+      function processGestures(result) {
+        if (result.landmarks && result.landmarks.length > 0) {
+          STATE.hand.detected = true;
+          const lm = result.landmarks[0];
+          STATE.hand.x = (lm[9].x - 0.5) * 2;
+          STATE.hand.y = (lm[9].y - 0.5) * 2;
+
+          const thumb = lm[4];
+          const index = lm[8];
+          const wrist = lm[0];
+          const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+          const tips = [lm[8], lm[12], lm[16], lm[20]];
+          let avgDist = 0;
+          tips.forEach(
+            (t) => (avgDist += Math.hypot(t.x - wrist.x, t.y - wrist.y))
+          );
+          avgDist /= 4;
+
+          // Peace sign / Heart gesture: index and middle finger spread apart
+          const middleFinger = lm[12];
+          const ringFinger = lm[16];
+          const pinkyFinger = lm[20];
+
+          const indexMiddleDist = Math.hypot(
+            index.x - middleFinger.x,
+            index.y - middleFinger.y
+          );
+          const middleRingDist = Math.hypot(
+            middleFinger.x - ringFinger.x,
+            middleFinger.y - ringFinger.y
+          );
+          const ringPinkyDist = Math.hypot(
+            ringFinger.x - pinkyFinger.x,
+            ringFinger.y - pinkyFinger.y
+          );
+          const otherFingersAvg = (middleRingDist + ringPinkyDist) / 2;
+
+          if (pinchDist < 0.05) {
+            if (STATE.mode !== "FOCUS") {
+              STATE.mode = "FOCUS";
+              const photos = particleSystem.filter((p) => p.type === "PHOTO");
+              if (photos.length)
+                STATE.focusTarget =
+                  photos[Math.floor(Math.random() * photos.length)].mesh;
+            }
+          } else if (avgDist < 0.25) {
+            STATE.mode = "TREE";
+            STATE.focusTarget = null;
+          } else if (avgDist > 0.4) {
+            STATE.mode = "SCATTER";
+            STATE.focusTarget = null;
+          } else if (indexMiddleDist > 0.08 && otherFingersAvg < 0.15) {
+            STATE.mode = "HEART";
+            STATE.focusTarget = null;
+          }
+        } else {
+          STATE.hand.detected = false;
+        }
+      }
+
+      function setupEvents() {
+        window.addEventListener("resize", () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          composer.setSize(window.innerWidth, window.innerHeight);
+        });
+        document
+          .getElementById("file-input")
+          .addEventListener("change", handleImageUpload);
+
+        window.addEventListener("keydown", (e) => {
+          if (e.key.toLowerCase() === "h") {
+            const controls = document.querySelector(".upload-wrapper");
+            if (controls) controls.classList.toggle("ui-hidden");
+          }
+        });
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = clock.getDelta();
+
+        // Star Animation: Rotation and Glowing
+        if (starMesh) {
+          starMesh.rotation.x += 1.5 * dt;
+          starMesh.rotation.y += 2.0 * dt;
+          starMesh.material.emissiveIntensity = 1.2;
+        }
+
+        // Rotation Logic
+        if (STATE.mode === "SCATTER" && STATE.hand.detected) {
+          const targetRotY = STATE.hand.x * Math.PI * 0.9;
+          const targetRotX = STATE.hand.y * Math.PI * 0.25;
+          STATE.rotation.y += (targetRotY - STATE.rotation.y) * 3.0 * dt;
+          STATE.rotation.x += (targetRotX - STATE.rotation.x) * 3.0 * dt;
+        } else if (STATE.mode === "HEART") {
+          // When showing the heart, stop the tree from rotating: smoothly lerp rotations to zero.
+          STATE.rotation.y += (0 - STATE.rotation.y) * 5.0 * dt;
+          STATE.rotation.x += (0 - STATE.rotation.x) * 5.0 * dt;
+        } else {
+          if (STATE.mode === "TREE") {
+            STATE.rotation.y += 0.3 * dt;
+            STATE.rotation.x += (0 - STATE.rotation.x) * 2.0 * dt;
+          } else {
+            STATE.rotation.y += 0.1 * dt;
+          }
+        }
+
+        mainGroup.rotation.y = STATE.rotation.y;
+        mainGroup.rotation.x = STATE.rotation.x;
+
+        particleSystem.forEach((p) =>
+          p.update(dt, STATE.mode, STATE.focusTarget)
+        );
+        // Heart message handling: show/pulse when in HEART mode
+        const msg = document.getElementById("heart-message");
+        if (msg) {
+          if (STATE.mode === "HEART") {
+            const pulse =
+              1 +
+              HEART_PULSE_STRENGTH *
+                Math.max(
+                  0,
+                  Math.sin(clock.elapsedTime * 2 * Math.PI * HEART_PULSE_SPEED)
+                );
+            msg.style.opacity = "1";
+            const scale = 1 + (pulse - 1) * 0.08;
+            msg.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(
+              3
+            )})`;
+            // increase glow slightly with pulse
+            const blur = 6 + (pulse - 1) * 14;
+            msg.style.textShadow = `0 0 ${Math.max(
+              4,
+              blur
+            )}px rgba(255,60,60,0.95), 0 0 ${Math.max(
+              12,
+              blur * 2
+            )}px rgba(255,40,40,0.85), 0 0 ${Math.max(
+              28,
+              blur * 3
+            )}px rgba(255,10,10,0.7)`;
+          } else {
+            msg.style.opacity = "0";
+          }
+        }
+
+        // Gesture panel visibility: hide while in HEART mode
+        const gp = document.getElementById("gesture-panel");
+        if (gp) {
+          if (STATE.mode === "HEART") {
+            gp.style.opacity = "0";
+            gp.style.pointerEvents = "none";
+            gp.style.transform = "translateY(8px)";
+          } else {
+            gp.style.opacity = "1";
+            gp.style.pointerEvents = "auto";
+            gp.style.transform = "translateY(0)";
+          }
+        }
+
+        composer.render();
+      }
+
+      init();
+    </script>
+  </body>
+</html>
